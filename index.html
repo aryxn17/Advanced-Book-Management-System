@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Manager</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+:root {
+  --bg1:#667eea; --bg2:#764ba2; --text:#fff; --card:rgba(255,255,255,0.12);
+}
+body.light { --bg1:#e0eafc; --bg2:#cfdef3; --text:#222; --card:rgba(255,255,255,0.6);} 
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins}
+body{background:linear-gradient(135deg,var(--bg1),var(--bg2));color:var(--text);overflow-x:hidden}
+
+canvas{position:fixed;top:0;left:0;z-index:-1}
+
+.hero{height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+.hero h1{font-size:40px;margin-bottom:10px}
+.hero p{max-width:600px;opacity:.85}
+.hero button{margin-top:20px}
+
+.container{width:95%;max-width:1100px;margin:auto;padding:20px}
+.glass{background:var(--card);backdrop-filter:blur(20px);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.search{width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:none}
+.input-section{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+input,select{padding:10px;border-radius:10px;border:none;flex:1}
+button{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;transition:.3s}
+button:hover{transform:scale(1.08)}
+
+.filters{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+
+.book-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.book{padding:12px;border-radius:15px;background:rgba(255,255,255,.18);transition:.3s;transform:translateY(20px);opacity:0}
+.book.show{transform:translateY(0);opacity:1}
+.book:hover{transform:scale(1.05)}
+
+.info{margin-top:20px;padding:15px}
+
+@media(max-width:600px){.hero h1{font-size:28px}}
+</style>
+</head>
+
+<body>
+<canvas id="bg"></canvas>
+
+<section class="hero">
+  <h1>📚 Book Manager</h1>
+  <p>Built by <b>Aryan Sharma</b> while learning frontend engineering, this project explores CRUD operations, UI/UX, animations, and modern glassmorphism design.</p>
+  <button onclick="scrollToApp()">Explore App ↓</button>
+</section>
+
+<div class="container glass" id="app">
+  <div class="header">
+    <h2>Library</h2>
+    <button onclick="toggleTheme()">🌙/☀️</button>
+  </div>
+
+  <input class="search" id="search" placeholder="Search books...">
+
+  <div class="filters">
+    <select id="categoryFilter">
+      <option value="all">All Categories</option>
+      <option>Fiction</option>
+      <option>Non-Fiction</option>
+      <option>Tech</option>
+      <option>Other</option>
+    </select>
+  </div>
+
+  <div class="input-section">
+    <input id="title" placeholder="Title">
+    <input id="author" placeholder="Author">
+    <select id="category">
+      <option>Fiction</option>
+      <option>Non-Fiction</option>
+      <option>Tech</option>
+      <option>Other</option>
+    </select>
+    <button onclick="addBook()">Save</button>
+  </div>
+
+  <div class="book-list" id="bookList"></div>
+
+  <div class="info glass">
+    <h3>About</h3>
+    <p>This system includes filtering, animations, particle background, and responsive UI. Aryan Sharma built this while learning advanced frontend patterns.</p>
+  </div>
+</div>
+
+<script>
+let books=JSON.parse(localStorage.getItem('books'))||[];
+let editingIndex=null;
+
+function save(){localStorage.setItem('books',JSON.stringify(books))}
+
+function render(){
+  const list=document.getElementById('bookList');
+  const search=document.getElementById('search').value.toLowerCase();
+  const cat=document.getElementById('categoryFilter').value;
+  list.innerHTML="";
+
+  books.filter(b=>
+    b.title.toLowerCase().includes(search)&&
+    (cat==='all'||b.category===cat)
+  ).forEach((b,i)=>{
+    const d=document.createElement('div');
+    d.className='book';
+    d.innerHTML=`<strong>${b.title}</strong><br><small>${b.author}</small><br><i>${b.category}</i><br>
+    <button onclick="edit(${i})">✏️</button>
+    <button onclick="del(${i})">🗑️</button>`;
+    list.appendChild(d);
+    setTimeout(()=>d.classList.add('show'),50);
+  });
+}
+
+function addBook(){
+  const t=title.value.trim(),a=author.value.trim(),c=category.value;
+  if(!t||!a)return alert('Fill all');
+  if(editingIndex!=null){books[editingIndex]={title:t,author:a,category:c};editingIndex=null}
+  else books.push({title:t,author:a,category:c});
+  save();render();title.value="";author.value="";
+}
+
+function edit(i){
+  title.value=books[i].title;
+  author.value=books[i].author;
+  category.value=books[i].category;
+  editingIndex=i;
+}
+
+function del(i){books.splice(i,1);save();render()}
+
+function toggleTheme(){document.body.classList.toggle('light')}
+function scrollToApp(){document.getElementById('app').scrollIntoView({behavior:'smooth'})}
+
+document.getElementById('search').oninput=render;
+document.getElementById('categoryFilter').onchange=render;
+
+// particle bg
+const canvas=document.getElementById('bg');
+const ctx=canvas.getContext('2d');
+canvas.width=innerWidth;canvas.height=innerHeight;
+let particles=Array.from({length:60},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:Math.random()-0.5,vy:Math.random()-0.5}));
+
+window.onmousemove=e=>particles.forEach(p=>{p.vx+=(e.clientX-p.x)*0.00001;p.vy+=(e.clientY-p.y)*0.00001});
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+
+render();
+</script>
+
+</body>
+</html>
